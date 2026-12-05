@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ritma — seu corpo, seu ritmo</title>
+<meta name="description" content="O treino de hoje muda com o ciclo e com como você está. A câmera conta as repetições e corrige a forma.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='%23D6336C'/><path d='M10 34 Q20 14 32 34 T54 34' stroke='white' stroke-width='6' fill='none' stroke-linecap='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Petrona:ital,opsz,wght@0,9..72,500;0,9..72,600;1,9..72,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1b1224;
+    --cream: #fbf7f4;
+    --muted: #e4d5df;
+    --line: rgba(251, 247, 244, 0.18);
+    --berry: #d6336c;
+    --berry-deep: #9c1c4b;
+    --rose: #f7c3d4;
+    --teal: #b8f3e4;
+    --amber: #f3d27a;
+    --alert: #ffb4b4;
+    --display: "Petrona", "Iowan Old Style", Palatino, serif;
+    --body: "Figtree", "Avenir Next", "Segoe UI", sans-serif;
+    --out: cubic-bezier(0.16, 1, 0.3, 1);
+    --in: cubic-bezier(0.7, 0, 0.84, 0);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    background: #120c16;
+    color: var(--cream);
+    font-family: var(--body);
+    overflow: hidden;
+  }
+  ::selection { background: rgba(214, 51, 108, 0.45); color: var(--cream); }
+  button, a { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--rose); outline-offset: 3px; }
+
+  .deck {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--ink);
+    --dir: 1;
+  }
+  @media (min-width: 900px) {
+    .deck {
+      inset: auto;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(100%, calc(100vh * 16 / 9));
+      height: min(100%, calc(100vw * 9 / 16));
+    }
+  }
+
+  .glow {
+    position: absolute;
+    width: 70%;
+    aspect-ratio: 2 / 1;
+    left: 0;
+    top: 0;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(214, 51, 108, 0.22), transparent);
+    transform: translate(var(--gx, 70%), var(--gy, -45%));
+    transition: transform 1.4s var(--out);
+    pointer-events: none;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 72px 56px 72px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(calc(var(--dir) * -28px));
+    transition: opacity 0.22s var(--in), transform 0.22s var(--in), visibility 0s linear 0.22s;
+    overflow: hidden;
+  }
+  .slide.enter-from {
+    transform: translateX(calc(var(--dir) * 56px));
+    filter: blur(4px);
+    transition: none;
+  }
+  .slide.active {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    filter: none;
+    transition: opacity 0.45s var(--out) 0.08s, transform 0.65s var(--out) 0.08s, filter 0.5s var(--out) 0.08s, visibility 0s;
+  }
+  .content {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 22px;
+  }
+
+  h1, h2 {
+    font-family: var(--display);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+  h1 { font-size: clamp(42px, 5.2vw, 72px); max-width: 16ch; }
+  h2 { font-size: clamp(30px, 3.3vw, 46px); max-width: 22ch; }
+  .lede {
+    font-size: clamp(16px, 1.45vw, 20px);
+    line-height: 1.45;
+    color: var(--muted);
+    max-width: 62ch;
+  }
+  .source { font-size: 13px; line-height: 1.45; color: var(--muted); max-width: 78ch; }
+
+  .list-in > * { opacity: 0; }
+  .slide.active .list-in > * { animation: rise 0.6s var(--out) both; }
+  .slide.active .list-in > *:nth-child(1) { animation-delay: 0.22s; }
+  .slide.active .list-in > *:nth-child(2) { animation-delay: 0.32s; }
+  .slide.active .list-in > *:nth-child(3) { animation-delay: 0.42s; }
+  .slide.active .list-in > *:nth-child(4) { animation-delay: 0.52s; }
+  .slide.active .list-in > *:nth-child(5) { animation-delay: 0.62s; }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* chrome */
+  .chrome {
+    position: absolute;
+    top: 18px;
+    left: 22px;
+    right: 22px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .chrome > * { pointer-events: auto; }
+  .wordmark {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    font-size: 18px;
+    text-decoration: none;
+  }
+  .wordmark svg { width: 28px; height: 28px; color: var(--berry); }
+  .langs { display: flex; gap: 4px; background: rgba(251, 247, 244, 0.06); border-radius: 999px; padding: 3px; box-shadow: inset 0 0 0 1px var(--line); }
+  .langs button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .langs button[aria-pressed="true"] { background: var(--cream); color: var(--ink); }
+
+  .progress {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 3px;
+    background: var(--berry);
+    z-index: 1000;
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 0.6s var(--out);
+  }
+  .nav {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    z-index: 1000;
+  }
+  .nav button {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: rgba(251, 247, 244, 0.08);
+    color: var(--cream);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+  }
+  .nav button:hover { background: rgba(251, 247, 244, 0.16); }
+  .nav button:active { transform: scale(0.94); }
+  .nav button svg { width: 16px; height: 16px; }
+  .counter {
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    min-width: 64px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .hint {
+    position: absolute;
+    right: 22px;
+    bottom: 26px;
+    color: var(--muted);
+    font-size: 13px;
+    z-index: 1000;
+  }
+  .notes {
+    display: none;
+    position: absolute;
+    left: 22px; right: 22px; bottom: 68px;
+    z-index: 1000;
+    background: rgba(18, 12, 22, 0.94);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 15px;
+    line-height: 1.4;
+    max-width: 880px;
+  }
+  body.show-notes .notes { display: block; }
+
+  /* title: two days */
+  .days {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-height: 0;
+    min-width: 0;
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+  }
+  .day {
+    padding: 22px 26px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  .day.light { background: #2a1b2c; }
+  .day.strong { background: var(--berry-deep); }
+  .day .when {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 14px;
+    color: var(--rose);
+  }
+  .day.strong .when { color: var(--rose); }
+  .day .phase {
+    font-family: var(--display);
+    font-size: clamp(28px, 3vw, 40px);
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .checks { display: flex; flex-wrap: wrap; gap: 6px; }
+  .check {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(251, 247, 244, 0.08);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .result {
+    margin-top: auto;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    min-width: 0;
+  }
+  .result b {
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: clamp(32px, 3.4vw, 48px);
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+  }
+  .day.light .result b { color: var(--rose); }
+  .day.strong .result b { color: var(--cream); }
+  .result span { font-size: 14px; color: var(--muted); text-align: right; min-width: 0; }
+  .day.strong .result span { color: var(--rose); }
+  .slide.active .day.light { animation: rise 0.7s var(--out) 0.15s both; }
+  .slide.active .day.strong { animation: rise 0.7s var(--out) 0.32s both; }
+
+  /* rows */
+  .rows { display: flex; flex-direction: column; }
+  .row { padding: 14px 0 16px; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .row h3 { font-size: 18px; font-weight: 700; margin-bottom: 4px; letter-spacing: -0.02em; }
+  .row p { color: var(--muted); font-size: 16px; line-height: 1.4; max-width: 68ch; }
+
+  /* rules */
+  .rules { display: flex; flex-direction: column; }
+  .rule {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    align-items: baseline;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 16px;
+  }
+  .rule:last-child { border-bottom: 0; }
+  .rule b { font-weight: 650; }
+  .rule .effect {
+    font-family: var(--display);
+    font-size: 22px;
+    letter-spacing: -0.03em;
+    color: var(--rose);
+    white-space: nowrap;
+  }
+  .rule.floor .effect { color: var(--amber); }
+
+  /* reps */
+  .reps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .rep {
+    border-radius: 18px;
+    padding: 18px 18px 16px;
+    background: rgba(251, 247, 244, 0.04);
+    box-shadow: inset 0 0 0 1px var(--line);
+    min-height: 148px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .rep .swatch {
+    width: 18px; height: 18px; border-radius: 50%;
+  }
+  .rep.good .swatch { background: var(--teal); }
+  .rep.fix .swatch { background: var(--alert); }
+  .rep.near .swatch { background: var(--amber); }
+  .rep h3 {
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: 28px;
+    letter-spacing: -0.03em;
+  }
+  .rep p { color: var(--muted); font-size: 15px; line-height: 1.4; }
+  .cues { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cue {
+    font-size: 14px;
+    font-weight: 650;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(255, 180, 180, 0.1);
+    box-shadow: inset 0 0 0 1px rgba(255, 180, 180, 0.45);
+    color: var(--alert);
+  }
+
+  /* the app, reading the squat */
+  .player {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 28px;
+    align-items: center;
+    min-height: 0;
+  }
+  .shot { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .shot img {
+    height: 340px;
+    width: auto;
+    border-radius: 22px;
+    display: block;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+  }
+  .greens { display: flex; gap: 8px; }
+  .greens i { width: 16px; height: 16px; border-radius: 50%; background: #22a06b; }
+  .read { display: flex; flex-direction: column; gap: 14px; max-width: 42ch; }
+  .read p { font-size: 17px; line-height: 1.4; color: var(--muted); }
+  .read strong { color: var(--cream); font-weight: 700; }
+
+  /* the coach, speaking mid-rep */
+  .voice {
+    display: grid;
+    grid-template-columns: 1.35fr 0.75fr;
+    gap: 28px;
+    align-items: stretch;
+    min-height: 0;
+  }
+  .script { display: flex; flex-direction: column; justify-content: center; gap: 12px; min-width: 0; }
+  .said {
+    display: grid;
+    grid-template-columns: 52px 1fr;
+    gap: 14px;
+    align-items: baseline;
+    min-width: 0;
+  }
+  .said .who {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--rose);
+  }
+  .said q {
+    font-family: var(--display);
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(22px, 2.1vw, 30px);
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    quotes: none;
+  }
+  .said.fix q { color: var(--alert); }
+  .said.good q { color: var(--teal); }
+  .said .count {
+    display: flex;
+    gap: 18px;
+    font-family: var(--display);
+    font-size: clamp(28px, 2.6vw, 40px);
+    letter-spacing: -0.04em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .ask {
+    border-radius: 18px;
+    padding: 20px 20px 18px;
+    background: rgba(251, 247, 244, 0.04);
+    box-shadow: inset 0 0 0 1px var(--line);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .ask h2 {
+    font-family: var(--body);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    max-width: none;
+  }
+  .ask p { color: var(--muted); font-size: 15px; line-height: 1.45; }
+
+  /* privacy */
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; }
+  .fact h3 { font-size: 17px; font-weight: 700; margin-bottom: 4px; letter-spacing: -0.02em; }
+  .fact p { color: var(--muted); font-size: 15px; line-height: 1.4; }
+
+  /* close */
+  .close .content { gap: 26px; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; }
+  .go {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    background: var(--cream);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 16px;
+    padding: 14px 18px;
+    border-radius: 999px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+  }
+  .go:hover { background: #fff; }
+  .go svg { width: 16px; height: 16px; }
+  .url {
+    color: var(--rose);
+    font-size: 15px;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(247, 195, 212, 0.45);
+  }
+  .url:hover { color: var(--cream); }
+  .beats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .beat { padding-top: 12px; border-top: 1px solid var(--line); }
+  .beat h2 { font-family: var(--body); font-size: 16px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; margin-bottom: 6px; }
+  .beat p { color: var(--muted); font-size: 15px; line-height: 1.4; }
+
+  .motion-toast {
+    position: absolute;
+    left: 50%;
+    top: 18px;
+    transform: translate(-50%, -8px);
+    z-index: 1001;
+    font-size: 13px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: var(--cream);
+    color: var(--ink);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.3s var(--out);
+  }
+  .motion-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 900px) {
+    body { overflow-x: hidden; overflow-y: auto; }
+    .deck { position: relative; min-height: 100%; height: auto; overflow: hidden; }
+    .chrome, .nav, .progress, .hint, .notes { position: fixed; }
+    .slide { position: relative; display: none; padding: 78px 20px 120px; overflow: visible; min-height: 100vh; }
+    .shot img { height: 240px; }
+    .slide.active { display: flex; }
+    .days, .reps, .player, .facts, .beats, .voice { grid-template-columns: 1fr; }
+    .frame { aspect-ratio: 16 / 10; }
+    .hint { display: none; }
+    h1 { font-size: 40px; }
+    h2 { font-size: 32px; }
+  }
+
+  html.reduce .slide,
+  html.reduce .slide.active,
+  html.reduce .slide.enter-from { transform: none; filter: none; }
+  html.reduce .slide.active { transition: opacity 0.3s, visibility 0s; }
+  html.reduce .slide.active .list-in > *,
+  html.reduce .slide.active .day { animation: none; opacity: 1; }
+  html.reduce .glow { transition: none; }
+</style>
+</head>
+<body>
+<!--
+THESIS: The workout changes between two real days of the same woman, shown as one split field, refusing a hero-plus-feature-grid.
+OWN-WORLD: Ink stage, berry-drenched strong day against a plum light day, Petrona headlines, Figtree body, rose for the spoken reason.
+STORY: The visitor sees why today is light or strong, watches the camera read a squat, and opens the live demo.
+FIRST VIEWPORT: Wordmark and language at the top. Headline and one sentence, then a full-width split: day 2 light on the left, day 12 strong on the right, the intensity in display type, the primary demo link waiting on the last slide.
+FORM: User-pinned screening pitch deck (full-screen 16:9 slides, keys, notes). Seed not rolled; the brief named that page.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
+-->
+<div class="deck" id="deck">
+  <div class="glow" aria-hidden="true"></div>
+  <div class="progress" id="progress"></div>
+
+  <header class="chrome">
+    <a class="wordmark" href="#1" id="homeLink">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="currentColor"/><path d="M10 34 Q20 14 32 34 T54 34" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/></svg>
+      Ritma
+    </a>
+    <div class="langs" role="group" data-label-pt="Idioma" data-label-en="Language">
+      <button type="button" id="langPt" aria-pressed="true">PT</button>
+      <button type="button" id="langEn" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <section class="slide active" data-glow="72%,-48%" data-notes-pt="Abra na diferença. Dia 2 fica leve, dia 12 fica forte. Diga também: não precisa de equipamento. Os exercícios são só com o corpo." data-notes-en="Open on the difference. Day 2 stays light, day 12 becomes strong. Also say: no equipment. The exercises use only the body.">
+    <div class="content">
+      <div>
+        <h1 data-en="Your body, your rhythm.">Seu corpo, seu ritmo.</h1>
+        <p class="lede" style="margin-top: 12px;" data-en="Today's workout follows the cycle and how she feels. No equipment: only her body. The camera counts the reps and corrects the form, live.">O treino de hoje segue o ciclo e como ela está. Sem equipamento: só o corpo. A câmera conta as repetições e corrige a forma, ao vivo.</p>
+      </div>
+      <div class="days">
+        <article class="day light">
+          <p class="when"><span data-en="Day 2 of 28">Dia 2 de 28</span><span data-en="Menstrual">Menstrual</span></p>
+          <p class="phase" data-en="A light day.">Um dia leve.</p>
+          <div class="checks">
+            <span class="check" data-en="mild pain">dor leve</span>
+            <span class="check" data-en="poor sleep">sono ruim</span>
+          </div>
+          <p class="result"><b data-en="Light">Leve</b><span data-en="Mobility. Rest counts.">Mobilidade. Descansar conta.</span></p>
+        </article>
+        <article class="day strong">
+          <p class="when"><span data-en="Day 12 of 28">Dia 12 de 28</span><span data-en="Follicular">Folicular</span></p>
+          <p class="phase" data-en="A strong day.">Um dia forte.</p>
+          <div class="checks">
+            <span class="check" data-en="high energy">energia alta</span>
+            <span class="check" data-en="no pain">sem dor</span>
+          </div>
+          <p class="result"><b data-en="Strong">Forte</b><span data-en="3×12. Squat on camera.">3×12. Agachamento na câmera.</span></p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-glow="-8%,18%" data-notes-pt="O problema não é falta de treino. Um plano igual todos os dias não vê a fase, não vê o check-in, e não vê o joelho caindo na hora." data-notes-en="The problem is not a lack of workouts. One plan every day misses the phase, misses the check-in, and misses the knee caving in during the rep.">
+    <div class="content">
+      <h2 data-en="One plan cannot see today.">Um plano só não vê o hoje.</h2>
+      <div class="rows list-in">
+        <div class="row">
+          <h3 data-en="The cycle changes the week">O ciclo muda a semana</h3>
+          <p data-en="Menstrual starts light. Follicular is the week to build strength. Ovulation often brings energy, and the knees get extra care. Luteal stays steady.">A menstrual começa leve. A folicular é a semana de construir força. Na ovulação a energia costuma subir, e os joelhos ganham cuidado. A lútea fica estável.</p>
+        </div>
+        <div class="row">
+          <h3 data-en="The check-in changes today">O check-in muda o hoje</h3>
+          <p data-en="Energy, pain, sleep, mood, and whether the last workout felt too easy or too hard. She can also skip tracking, or say she is pregnant.">Energia, dor, sono, humor, e se o último treino foi fácil demais ou pesado demais. Dá para não acompanhar o ciclo, ou dizer que está grávida.</p>
+        </div>
+        <div class="row">
+          <h3 data-en="Form still needs someone watching">A forma ainda precisa de um olhar</h3>
+          <p data-en="A listed workout does not see the rep. Ritma counts squat, lunge, and glute bridge through the camera and speaks during the movement.">Uma lista de exercícios não vê a repetição. O Ritma conta agachamento, afundo e ponte de glúteo pela câmera e fala durante o movimento.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-glow="18%,36%" data-notes-pt="Leia a conta em voz alta. A fase dá a base. Energia, sono e o último treino sobem ou descem um nível. Dor leve impede o máximo. Dor forte e gestação ficam no leve. O app mostra esses motivos em Por que hoje é assim." data-notes-en="Read the sum out loud. The phase sets the base. Energy, sleep, and the last workout move one level. Mild pain blocks the maximum. Strong pain and pregnancy stay light. The app shows these reasons under Why today looks like this.">
+    <div class="content">
+      <h2 data-en="The intensity explains itself.">A intensidade se explica.</h2>
+      <div class="rules list-in">
+        <div class="rule"><b data-en="Phase sets the base">A fase dá a base</b><span class="effect" data-en="light to strong">leve a forte</span></div>
+        <div class="rule"><b data-en="High energy, or a workout that felt too easy">Energia alta, ou treino que ficou fácil</b><span class="effect" data-en="one level up">sobe um nível</span></div>
+        <div class="rule"><b data-en="Low energy, poor sleep, or a workout that felt too hard">Energia baixa, sono ruim, ou treino pesado</b><span class="effect" data-en="one level down">desce um nível</span></div>
+        <div class="rule floor"><b data-en="Mild pain never reaches the top">Dor leve não chega no máximo</b><span class="effect" data-en="moderate at most">no máximo moderada</span></div>
+        <div class="rule floor"><b data-en="Strong pain, or pregnancy">Dor forte, ou gestação</b><span class="effect" data-en="light only">só o leve</span></div>
+      </div>
+      <p class="source" data-en="None of the exercises need equipment. Five follow: a warm-up, three main moves with at least one on camera, and a cool-down. The phase model follows McNulty et al. (2020), Sports Medicine. Ritma is not medical advice.">Nenhum exercício pede equipamento. Depois vêm cinco: um aquecimento, três principais com pelo menos um na câmera, e uma volta à calma. A fase segue McNulty et al. (2020), Sports Medicine. O Ritma não é orientação médica.</p>
+    </div>
+  </section>
+
+  <section class="slide" data-glow="64%,-8%" data-notes-pt="A câmera não dá uma nota no final. Cada repetição fica verde, âmbar ou vermelha na hora. Se o joelho fecha, a tela escurece, o joelho acende e a Lia diz joelhos para fora." data-notes-en="The camera does not save the grade for the end. Each rep turns green, amber, or red as it happens. If the knees cave in, the screen dims, the knees light up, and Lia says knees out.">
+    <div class="content">
+      <h2 data-en="Each rep gets a color, out loud.">Cada repetição ganha uma cor, em voz alta.</h2>
+      <div class="reps list-in">
+        <article class="rep good">
+          <i class="swatch" aria-hidden="true"></i>
+          <h3 data-en="Clean">Limpa</h3>
+          <p data-en="Depth, knees, and chest are in place. The rep turns green and the count goes on.">Profundidade, joelhos e peito no lugar. A repetição fica verde e a contagem segue.</p>
+        </article>
+        <article class="rep near">
+          <i class="swatch" aria-hidden="true"></i>
+          <h3 data-en="Almost">Quase</h3>
+          <p data-en="The rep counts, in amber. She hears what to change before the next one.">A repetição conta, em âmbar. Ela ouve o que ajustar antes da próxima.</p>
+        </article>
+        <article class="rep fix">
+          <i class="swatch" aria-hidden="true"></i>
+          <h3 data-en="Fix it now">Corrige agora</h3>
+          <p data-en="The screen dims and the joint lights up while she is still in the rep.">A tela escurece e a articulação acende enquanto ela ainda está na repetição.</p>
+        </article>
+      </div>
+      <div class="cues" aria-label="Cues">
+        <span class="cue" data-en="knees out">joelhos para fora</span>
+        <span class="cue" data-en="go lower">desce mais</span>
+        <span class="cue" data-en="chest up">peito alto</span>
+        <span class="cue" data-en="hips higher">quadril mais alto</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-glow="8%,-28%" data-notes-pt="Aponte para a foto. É o app de verdade, no agachamento bom. O 6 é a contagem. O traço branco é o corpo. As seis bolinhas verdes são as repetições limpas. O vídeo cru não mostra isso. Esta tela mostra." data-notes-en="Point at the picture. This is the real app, on the good squat. The 6 is the count. The white line is the body. The six green dots are the clean reps. The raw video does not show this. This screen does.">
+    <div class="content">
+      <h2 data-en="This is the app, reading the squat.">Isto é o app, lendo o agachamento.</h2>
+      <div class="player">
+        <figure class="shot">
+          <img src="pitch/squat-app.jpg" alt="Agachamento no Ritma: contador em 6 de 12 e o corpo desenhado por cima." data-en-alt="Squat in Ritma: the counter at 6 of 12, with the body drawn on top.">
+          <div class="greens" role="img" aria-label="Seis repetições verdes" data-en-label="Six green reps"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </figure>
+        <div class="read">
+          <p><strong data-en="6 of 12.">6 de 12.</strong> <span data-en="The count sits on the picture.">A contagem fica em cima da imagem.</span></p>
+          <p data-en="The white line is the body the camera is seeing.">O traço branco é o corpo que a câmera está vendo.</p>
+          <p data-en="Six green marks: six clean reps.">Seis marcas verdes: seis repetições limpas.</p>
+          <p data-en="No weights, bands, or machines. Only the body.">Sem halter, elástico ou máquina. Só o corpo.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-glow="78%,8%" data-notes-pt="Leia as falas como se a Lia estivesse na sala. Aponte para joelhos para fora: isso sai enquanto o joelho ainda está dobrado. Depois, o cartão: ela pode fazer uma pergunta no microfone. Sem a chave de IA, as falas da esquerda continuam na voz do celular. O Téo diz as mesmas frases." data-notes-en="Read the lines as if Lia is in the room. Point at knees out: that is said while the knee is still bent. Then the card: she can ask one question into the microphone. Without the AI key, the lines on the left still play in the phone's voice. Téo says the same lines.">
+    <div class="content">
+      <h2 data-en="The voice comes in while the knee is still bent.">A voz entra enquanto o joelho ainda está dobrado.</h2>
+      <div class="voice">
+        <div class="script list-in">
+          <div class="said">
+            <span class="who">Lia</span>
+            <q data-en="Squat. Set 1 of 3. Go!">Agachamento. Série 1 de 3. Vai!</q>
+          </div>
+          <div class="said">
+            <span class="who">Lia</span>
+            <div class="count" aria-label="1, 2, 3"><span>1</span><span>2</span><span>3</span></div>
+          </div>
+          <div class="said fix">
+            <span class="who">Lia</span>
+            <q data-en="Knees out!">Joelhos para fora!</q>
+          </div>
+          <div class="said good">
+            <span class="who">Lia</span>
+            <q data-en="6. Nice!">6. Boa!</q>
+          </div>
+          <div class="said">
+            <span class="who">Lia</span>
+            <q data-en="You seem tired. Want to finish with stretching?">Parece que você cansou. Quer terminar com alongamento?</q>
+          </div>
+        </div>
+        <aside class="ask">
+          <h2 data-en="Ask your coach">Pergunte à sua treinadora</h2>
+          <p data-en="One sentence into the microphone, or typed. The answer comes back out loud, already knowing the phase and today's exercises.">Uma frase no microfone, ou escrita. A resposta volta em voz alta, já sabendo a fase e os exercícios de hoje.</p>
+          <p data-en="Without the AI key, these lines still play in the phone's voice. Lia or Téo.">Sem a chave de IA, estas falas continuam na voz do celular. Lia ou Téo.</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide" data-glow="40%,24%" data-notes-pt="Seja direta. O quadro não é gravado nem enviado. O ciclo fica no aparelho. Se a treinadora com IA estiver ligada, o servidor recebe a fase, o dia, o check-in e os nomes dos exercícios. Nunca um nome ou uma data." data-notes-en="Be direct. The frame is not recorded or uploaded. The cycle stays on the device. If the AI coach is on, the server receives the phase, the day, the check-in, and the exercise names. Never a name or a date.">
+    <div class="content">
+      <h2 data-en="The picture stays on the phone.">A imagem fica no celular.</h2>
+      <div class="facts list-in">
+        <article class="fact">
+          <h3 data-en="The camera is local">A câmera é local</h3>
+          <p data-en="Frames are read in the browser. They are not recorded and they are not uploaded.">Os quadros são lidos no navegador. Não são gravados e não são enviados.</p>
+        </article>
+        <article class="fact">
+          <h3 data-en="The cycle stays with her">O ciclo fica com ela</h3>
+          <p data-en="Profile, cycle, and history live in the browser. Settings can delete all of it.">Perfil, ciclo e histórico ficam no navegador. Em Ajustes, dá para apagar tudo.</p>
+        </article>
+        <article class="fact">
+          <h3 data-en="The coach hears the day, not the name">A treinadora ouve o dia, não o nome</h3>
+          <p data-en="If the AI coach is on, the server gets the phase, cycle day, check-in, and exercise names.">Se a treinadora com IA está ligada, o servidor recebe a fase, o dia do ciclo, o check-in e os nomes dos exercícios.</p>
+        </article>
+        <article class="fact">
+          <h3 data-en="Pain changes the plan">A dor muda o plano</h3>
+          <p data-en="Strong pain becomes light mobility and a suggestion to see a doctor. This is not medical advice.">Dor forte vira mobilidade leve e a sugestão de procurar um médico. Isso não é orientação médica.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide close" data-glow="70%,-40%" data-notes-pt="O pedido é simples: abram o demo. No app, o controle Demo simula o dia do ciclo. Dia 2 com dor leve, depois dia 12 com energia alta, depois um agachamento. Lia ou Téo, em português ou inglês." data-notes-en="The ask is simple: open the demo. In the app, the Demo control pretends a cycle day. Day 2 with mild pain, then day 12 with high energy, then a squat. Lia or Téo, in Portuguese or English.">
+    <div class="content">
+      <div>
+        <h1 data-en="Open the demo and train.">Abra o demo e treine.</h1>
+        <p class="lede" style="margin-top: 14px;" data-en="The live app is the same one on this site. Pick Lia or Téo, check in, and start with the camera. No install, and no equipment.">O app ao vivo é o mesmo deste site. Escolha Lia ou Téo, faça o check-in e comece com a câmera. Sem instalar, e sem equipamento.</p>
+        <div class="actions" style="margin-top: 18px;">
+          <a class="go" id="demoLink" href="https://ritma-rho.vercel.app">
+            <span data-en="Open the demo app">Abrir o app demo</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="url" id="localLink" href="/">https://ritma-rho.vercel.app</a>
+        </div>
+      </div>
+      <div class="beats list-in">
+        <article class="beat">
+          <h2 data-en="Day 2">Dia 2</h2>
+          <p data-en="Set the demo slider to day 2 and pain to mild. The workout comes back light, and the coach says why.">Mova o controle de demo para o dia 2 e a dor para leve. O treino volta leve, e a treinadora diz por quê.</p>
+        </article>
+        <article class="beat">
+          <h2 data-en="Day 12">Dia 12</h2>
+          <p data-en="Move the slider to day 12 and energy to high. The workout gets stronger, with squats.">Mova o controle para o dia 12 e a energia para alta. O treino fica mais forte, com agachamento.</p>
+        </article>
+        <article class="beat">
+          <h2 data-en="One squat">Um agachamento</h2>
+          <p data-en="Start the camera, or play Good squat. A clean rep turns green. Knees in light up red.">Comece com a câmera, ou rode Agachamento bom. A repetição limpa fica verde. O joelho fechado acende vermelho.</p>
+        </article>
+      </div>
+      <p class="source" data-en="Built by Lorena Samuel. Portuguese and English. Lia or Téo.">Feito por Lorena Samuel. Português e inglês. Lia ou Téo.</p>
+    </div>
+  </section>
+
+  <div class="nav">
+    <button type="button" id="prev" aria-label="Slide anterior">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <p class="counter"><span id="current">01</span> / <span id="total">07</span></p>
+    <button type="button" id="next" aria-label="Próximo slide">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <p class="hint" data-en="Arrows to move · N notes · M motion">Setas para mudar · N notas · M movimento</p>
+  <p class="motion-toast" id="toast" role="status"></p>
+</div>
+<p class="notes" id="notes"></p>
+
+<script>
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const deck = document.getElementById("deck");
+  const glow = deck.querySelector(".glow");
+  const total = slides.length;
+  document.getElementById("total").textContent = String(total).padStart(2, "0");
+  let current = 1;
+  let lang = localStorage.getItem("ritma-pitch-lang") || "pt";
+
+  const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let reduced = localStorage.getItem("ritma-pitch-motion") === "reduced" || (localStorage.getItem("ritma-pitch-motion") !== "full" && reducedQuery.matches);
+  document.documentElement.classList.toggle("reduce", reduced);
+
+  function applyLang(next) {
+    lang = next;
+    localStorage.setItem("ritma-pitch-lang", lang);
+    document.documentElement.lang = lang === "en" ? "en" : "pt-BR";
+    document.title = lang === "en" ? "Ritma — your body, your rhythm" : "Ritma — seu corpo, seu ritmo";
+    document.querySelectorAll("[data-en]").forEach((el) => {
+      if (!el.dataset.pt) el.dataset.pt = el.textContent;
+      el.textContent = lang === "en" ? el.dataset.en : el.dataset.pt;
+    });
+    document.querySelectorAll("[data-en-alt]").forEach((el) => {
+      if (!el.dataset.ptAlt) el.dataset.ptAlt = el.alt;
+      el.alt = lang === "en" ? el.dataset.enAlt : el.dataset.ptAlt;
+    });
+    document.querySelectorAll("[data-en-label]").forEach((el) => {
+      if (!el.dataset.ptLabel) el.dataset.ptLabel = el.getAttribute("aria-label");
+      el.setAttribute("aria-label", lang === "en" ? el.dataset.enLabel : el.dataset.ptLabel);
+    });
+    document.getElementById("langPt").setAttribute("aria-pressed", lang === "pt" ? "true" : "false");
+    document.getElementById("langEn").setAttribute("aria-pressed", lang === "en" ? "true" : "false");
+    document.getElementById("prev").setAttribute("aria-label", lang === "en" ? "Previous slide" : "Slide anterior");
+    document.getElementById("next").setAttribute("aria-label", lang === "en" ? "Next slide" : "Próximo slide");
+    const group = document.querySelector(".langs");
+    group.setAttribute("aria-label", lang === "en" ? group.dataset.labelEn : group.dataset.labelPt);
+    const notes = slides[current - 1];
+    document.getElementById("notes").textContent = notes?.dataset[lang === "en" ? "notesEn" : "notesPt"] || "";
+  }
+
+  function showSlide(n) {
+    if (n < 1) n = total;
+    if (n > total) n = 1;
+    const dir = n >= current ? 1 : -1;
+    deck.style.setProperty("--dir", String(dir));
+    const incoming = slides[n - 1];
+    slides.forEach((s) => {
+      if (s !== incoming) s.classList.remove("active");
+      s.setAttribute("aria-hidden", s === incoming ? "false" : "true");
+    });
+    if (!reduced) {
+      incoming.classList.add("enter-from");
+      void incoming.offsetWidth;
+      incoming.classList.remove("enter-from");
+    }
+    incoming.classList.add("active");
+    current = n;
+    const [gx, gy] = (incoming.dataset.glow || "70%,-45%").split(",");
+    glow.style.setProperty("--gx", gx);
+    glow.style.setProperty("--gy", gy);
+    document.getElementById("current").textContent = String(n).padStart(2, "0");
+    document.getElementById("progress").style.transform = `scaleX(${n / total})`;
+    document.getElementById("notes").textContent = incoming.dataset[lang === "en" ? "notesEn" : "notesPt"] || "";
+    history.replaceState(null, "", "#" + n);
+  }
+
+  document.getElementById("next").addEventListener("click", () => showSlide(current + 1));
+  document.getElementById("prev").addEventListener("click", () => showSlide(current - 1));
+  document.getElementById("langPt").addEventListener("click", () => applyLang("pt"));
+  document.getElementById("langEn").addEventListener("click", () => applyLang("en"));
+  document.getElementById("homeLink").addEventListener("click", (e) => { e.preventDefault(); showSlide(1); });
+
+  const demo = document.getElementById("demoLink");
+  const local = document.getElementById("localLink");
+  const live = "https://ritma-rho.vercel.app";
+  const here = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+  demo.href = here ? "/" : live;
+  local.href = live;
+  local.textContent = "ritma-rho.vercel.app";
+
+  document.addEventListener("keydown", (e) => {
+    const typing = e.target.closest && e.target.closest("video, a, button");
+    if (typing && (e.key === " " || e.key === "Enter")) return;
+    if (e.key === "ArrowRight" || e.key === "PageDown") { e.preventDefault(); showSlide(current + 1); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); showSlide(current - 1); }
+    else if (e.key === "n" || e.key === "N") document.body.classList.toggle("show-notes");
+    else if (e.key === "m" || e.key === "M") toggleMotion();
+    else if (e.key === "Home") showSlide(1);
+    else if (e.key === "End") showSlide(total);
+  });
+
+  let toastTimer;
+  function toggleMotion() {
+    reduced = !reduced;
+    localStorage.setItem("ritma-pitch-motion", reduced ? "reduced" : "full");
+    document.documentElement.classList.toggle("reduce", reduced);
+    const toast = document.getElementById("toast");
+    toast.textContent = reduced ? (lang === "en" ? "Motion reduced" : "Movimento reduzido") : (lang === "en" ? "Full motion" : "Movimento completo");
+    toast.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("on"), 1400);
+    showSlide(current);
+  }
+
+  applyLang(lang);
+  const fromHash = Number((location.hash || "").replace("#", ""));
+  showSlide(fromHash >= 1 && fromHash <= total ? fromHash : 1);
+  window.addEventListener("hashchange", () => {
+    const n = Number((location.hash || "").replace("#", ""));
+    if (n >= 1 && n <= total && n !== current) showSlide(n);
+  });
+</script>
+</body>
+</html>
